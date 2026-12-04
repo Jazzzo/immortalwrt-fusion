@@ -145,7 +145,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential clang flex bison g++ gawk gettext \
             git libncurses-dev libssl-dev python3-setuptools \
-            rsync swig python3-pyelftools unzip zlib1g-dev file wget time \
+            rsync swig python3-pyelftools texinfo unzip zlib1g-dev file wget time \
             device-tree-compiler cpio bc
 
       # ---------------------------------------------------------------------
@@ -176,7 +176,12 @@ jobs:
         run: cd openwrt && make -j"$(nproc)" download || echo "::warning::部分源码包下载失败，编译阶段 make 会重试"
 
       - name: 编译固件
-        run: cd openwrt && make -j"$(nproc)" BUILD_LOG=1
+        run: |
+          cd openwrt
+          make tools/install -j"$(nproc)"
+          make toolchain/install -j"$(nproc)"
+          make package/feeds/packages/libffi/compile -j1 V=s
+          make -j"$(nproc)" BUILD_LOG=1
 
       # ---------------------------------------------------------------------
       - name: 编译失败时输出日志
@@ -184,7 +189,7 @@ jobs:
         run: |
           echo "=== 最近修改的构建日志 ==="
           find openwrt/logs -type f -name '*.txt' -printf '%T@ %p\n' 2>/dev/null \
-            | sort -rn | head -3 | cut -d' ' -f2- \
+            | sort -rn | head -10 | cut -d' ' -f2- \
             | while read -r f; do
                 echo "----- $f -----"
                 tail -60 "$f"
