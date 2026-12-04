@@ -169,6 +169,9 @@ jobs:
           SKIP_BUILD: '1'
         run: ./build.sh
 
+      - name: 修复 Rust LLVM 下载失效
+        run: sed -i -E 's/download-ci-llvm=(true|if-unchanged)/download-ci-llvm=false/g' openwrt/feeds/packages/lang/rust/Makefile
+
       - name: 下载源码包
         run: cd openwrt && make -j"$(nproc)" download || echo "::warning::部分源码包下载失败，编译阶段 make 会重试"
 
