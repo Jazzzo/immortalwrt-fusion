@@ -173,10 +173,13 @@ jobs:
         run: sed -i -E 's/download-ci-llvm=(true|if-unchanged)/download-ci-llvm=false/g' openwrt/feeds/packages/lang/rust/Makefile
 
       - name: 下载源码包
-        run: cd openwrt && make -j"$(nproc)" download || echo "::warning::部分源码包下载失败，编译阶段 make 会重试"
+        run: |
+          unset TARGET
+          cd openwrt && make -j"$(nproc)" download || echo "::warning::部分源码包下载失败，编译阶段 make 会重试"
 
       - name: 编译固件
         run: |
+          unset TARGET
           cd openwrt
           make tools/install -j"$(nproc)"
           make toolchain/install -j"$(nproc)"
