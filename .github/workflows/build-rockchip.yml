@@ -1,11 +1,24 @@
 # ===========================================================================
 # ImmortalWrt × FanchmWrt × iStoreOS 在线编译（Rockchip RK3528 / HINLINK HT2）
+#
+# 与「构建 x86_64 固件」是两个独立的工作流：目标决定的是**设备层**
+# （设备树 / U-Boot / board.d），与那几个特性复选框正交，产物也各自独立。
+#
+#   x86_64          openwrt/bin/targets/x86/64/          4 个 combined 镜像
+#   rockchip-armv8  openwrt/bin/targets/rockchip/armv8/  1 个 sysupgrade.img.gz
+#
+# 触发方式：
+#   1. 手动：Actions → 「构建 HT2 固件（Rockchip）」→ Run workflow
+#   2. 打 tag：push 一个 ht2-v* 标签，编译完自动发同名 Release
 # ===========================================================================
 name: 构建 HT2 固件（Rockchip）
 
 on:
   workflow_dispatch:
     inputs:
+      # ---------------------------------------------------------------------
+      # 特性选择：两个独立的复选框
+      # ---------------------------------------------------------------------
       with_fanchmwrt:
         description: '包含 FanchmWrt 特性（fwx 应用识别 / 仪表盘 / 高级·普通模式 / FanchmWrt 主题）'
         type: boolean
@@ -14,6 +27,10 @@ on:
         description: '包含 iStoreOS 特性（QuickStart 首页 / iStore 应用商店 / argon 主题）'
         type: boolean
         default: true
+
+      # ---------------------------------------------------------------------
+      # 固件参数
+      # ---------------------------------------------------------------------
       lan_ip:
         description: '管理地址（LAN IP），可带前缀长度如 192.168.100.1/24'
         type: string
@@ -27,6 +44,10 @@ on:
         description: '包含 Docker（dockerd + docker-compose + Dockerman 图形界面）'
         type: boolean
         default: true
+
+      # ---------------------------------------------------------------------
+      # 发布
+      # ---------------------------------------------------------------------
       create_release:
         description: '构建成功后创建 Release'
         type: boolean
@@ -131,7 +152,7 @@ jobs:
           SKIP_BUILD: '1'
         run: ./build.sh
 
-      - name: 添加 USB 网卡、ZeroTier、PassWall 及常用驱动模块
+      - name: 添加华为与中兴随身 WiFi 驱动、ZeroTier、PassWall 及全套内核模块
         run: |
           unset TARGET
           (
@@ -144,7 +165,7 @@ jobs:
           )
 
           cat << 'EOF' >> openwrt/.config
-          # 1. 华为 E6898 及随身 Wi-Fi / 手机 USB 供网全协议驱动
+          # 1. 华为 E6898 / 中兴随身 WiFi / 手机 USB 供网全协议驱动
           CONFIG_PACKAGE_usb-modeswitch=y
           CONFIG_PACKAGE_usbutils=y
           CONFIG_PACKAGE_kmod-usb-net=y
@@ -159,8 +180,16 @@ jobs:
           CONFIG_PACKAGE_kmod-usb-acm=y
           CONFIG_PACKAGE_kmod-usb-serial=y
           CONFIG_PACKAGE_kmod-usb-serial-option=y
+          CONFIG_PACKAGE_kmod-usb-serial-qualcomm=y
 
-          # 2. ZeroTier 与 WireGuard 虚拟组网（含内核 TUN 驱动）
+          # 2. 外接 USB 有线网卡与常见 USB 转串口驱动
+          CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
+          CONFIG_PACKAGE_kmod-usb-net-asix=y
+          CONFIG_PACKAGE_kmod-usb-net-asix-ax88179=y
+          CONFIG_PACKAGE_kmod-usb-serial-ch341=y
+          CONFIG_PACKAGE_kmod-usb-serial-cp210x=y
+
+          # 3. ZeroTier 与 WireGuard 虚拟组网（含内核 TUN 驱动）
           CONFIG_PACKAGE_kmod-tun=y
           CONFIG_PACKAGE_zerotier=y
           CONFIG_PACKAGE_luci-app-zerotier=y
@@ -168,7 +197,7 @@ jobs:
           CONFIG_PACKAGE_wireguard-tools=y
           CONFIG_PACKAGE_luci-proto-wireguard=y
 
-          # 3. PassWall 及透明代理内核模块（Go 核心，不额外增加 Rust 编译负担）
+          # 4. PassWall 及透明代理内核模块
           CONFIG_PACKAGE_kmod-nft-tproxy=y
           CONFIG_PACKAGE_kmod-nft-socket=y
           CONFIG_PACKAGE_kmod-inet-diag=y
@@ -181,15 +210,20 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Trojan_Plus=y
 
-          # 4. Docker 高级网络与 USB 外接存储驱动
+          # 5. BBR 拥塞控制、Docker 网络与防火墙兼容、外接存储驱动
+          CONFIG_PACKAGE_kmod-tcp-bbr=y
           CONFIG_PACKAGE_kmod-macvlan=y
           CONFIG_PACKAGE_kmod-ipvlan=y
+          CONFIG_PACKAGE_kmod-ipt-nat=y
+          CONFIG_PACKAGE_kmod-ipt-nat6=y
+          CONFIG_PACKAGE_iptables-nft=y
+          CONFIG_PACKAGE_ip6tables-nft=y
           CONFIG_PACKAGE_kmod-usb-storage=y
           CONFIG_PACKAGE_kmod-usb-storage-uas=y
           CONFIG_PACKAGE_kmod-fs-exfat=y
           CONFIG_PACKAGE_kmod-fs-ntfs3=y
 
-          # 5. 随身 Wi-Fi 断网自愈与多线备份
+          # 6. 随身 WiFi 断网自愈与多线备份
           CONFIG_PACKAGE_watchcat=y
           CONFIG_PACKAGE_luci-app-watchcat=y
           CONFIG_PACKAGE_mwan3=y
