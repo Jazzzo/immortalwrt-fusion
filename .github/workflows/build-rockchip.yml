@@ -152,7 +152,7 @@ jobs:
           SKIP_BUILD: '1'
         run: ./build.sh
 
-      - name: 添加华为与中兴随身 WiFi 驱动、ZeroTier、PassWall 及全套常用内核模块
+      - name: 添加华为与中兴随身 WiFi 驱动、ZeroTier、PassWall 及全套常用 kmod 内核模块
         run: |
           unset TARGET
           export GIT_TERMINAL_PROMPT=0
@@ -180,11 +180,15 @@ jobs:
           CONFIG_PACKAGE_kmod-usb-net-ipheth=y
           CONFIG_PACKAGE_usbmuxd=y
 
-          # 2. 外接 USB 有线网卡（RTL8152/8153/8156、AX88179、LAN78xx 等）
+          # 2. 外接 USB 有线网卡（RTL8152/8153/8156、AX88179、AQC111、LAN78xx 等）
           CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
           CONFIG_PACKAGE_kmod-usb-net-asix=y
           CONFIG_PACKAGE_kmod-usb-net-asix-ax88179=y
+          CONFIG_PACKAGE_kmod-usb-net-aqc111=y
           CONFIG_PACKAGE_kmod-usb-net-lan78xx=y
+          CONFIG_PACKAGE_kmod-usb-net-smsc75xx=y
+          CONFIG_PACKAGE_kmod-usb-net-smsc95xx=y
+          CONFIG_PACKAGE_kmod-usb-net-cdc-subset=y
           CONFIG_PACKAGE_kmod-usb-net-dm9601-ether=y
           CONFIG_PACKAGE_kmod-usb-net-mcs7830=y
 
@@ -193,13 +197,13 @@ jobs:
           CONFIG_PACKAGE_kmod-usb-serial=y
           CONFIG_PACKAGE_kmod-usb-serial-option=y
           CONFIG_PACKAGE_kmod-usb-serial-qualcomm=y
-          CONFIG_PACKAGE_kmod-usb-serial-sierrawireless=y
+          CONFIG_PACKAGE_kmod-usb-serial-sierra=y
           CONFIG_PACKAGE_kmod-usb-serial-ch341=y
           CONFIG_PACKAGE_kmod-usb-serial-cp210x=y
           CONFIG_PACKAGE_kmod-usb-serial-ftdi=y
           CONFIG_PACKAGE_kmod-usb-serial-pl2303=y
 
-          # 4. ZeroTier / WireGuard / 各类 VPN 隧道内核模块
+          # 4. ZeroTier / WireGuard / IPsec / 各类 VPN 隧道与链路聚合
           CONFIG_PACKAGE_kmod-tun=y
           CONFIG_PACKAGE_zerotier=y
           CONFIG_PACKAGE_luci-app-zerotier=y
@@ -218,12 +222,25 @@ jobs:
           CONFIG_PACKAGE_kmod-pppol2tp=y
           CONFIG_PACKAGE_kmod-pptp=y
           CONFIG_PACKAGE_kmod-mppe=y
+          CONFIG_PACKAGE_kmod-ipsec=y
+          CONFIG_PACKAGE_kmod-ipsec4=y
+          CONFIG_PACKAGE_kmod-ipsec6=y
+          CONFIG_PACKAGE_kmod-sit=y
+          CONFIG_PACKAGE_kmod-ip-vti=y
+          CONFIG_PACKAGE_kmod-ip6-vti=y
+          CONFIG_PACKAGE_kmod-bonding=y
 
-          # 5. PassWall 透明代理与 Docker 防火墙/网络内核模块
+          # 5. PassWall 及 nftables 透明代理 / FullCone NAT 进阶模块
           CONFIG_PACKAGE_kmod-nft-tproxy=y
           CONFIG_PACKAGE_kmod-nft-socket=y
           CONFIG_PACKAGE_kmod-nft-offload=y
           CONFIG_PACKAGE_kmod-nft-queue=y
+          CONFIG_PACKAGE_kmod-nft-bridge=y
+          CONFIG_PACKAGE_kmod-nft-fib=y
+          CONFIG_PACKAGE_kmod-nft-netdev=y
+          CONFIG_PACKAGE_kmod-nft-fullcone=y
+          CONFIG_PACKAGE_kmod-nf-conntrack-netlink=y
+          CONFIG_PACKAGE_kmod-nf-nathelper-extra=y
           CONFIG_PACKAGE_kmod-inet-diag=y
           CONFIG_PACKAGE_kmod-netlink-diag=y
           CONFIG_PACKAGE_luci-app-passwall=y
@@ -232,6 +249,9 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Hysteria=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_ChinaDNS_NG=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs=y
+
+          # 6. Docker 容器高级网络与 iptables-nft / 策略路由兼容
+          CONFIG_PACKAGE_kmod-br-netfilter=y
           CONFIG_PACKAGE_kmod-veth=y
           CONFIG_PACKAGE_kmod-macvlan=y
           CONFIG_PACKAGE_kmod-ipvlan=y
@@ -241,19 +261,30 @@ jobs:
           CONFIG_PACKAGE_kmod-ipt-nat6=y
           CONFIG_PACKAGE_kmod-ipt-ipset=y
           CONFIG_PACKAGE_kmod-ipt-conntrack-extra=y
+          CONFIG_PACKAGE_kmod-ipt-ipopt=y
+          CONFIG_PACKAGE_kmod-ipt-physdev=y
+          CONFIG_PACKAGE_kmod-ipt-raw=y
           CONFIG_PACKAGE_iptables-nft=y
           CONFIG_PACKAGE_ip6tables-nft=y
 
-          # 6. BBR 拥塞控制与 SQM 流控（提升 4G/5G 移动网络响应）
+          # 7. BBR 拥塞控制与 SQM/QoS 完整流控调度
           CONFIG_PACKAGE_kmod-tcp-bbr=y
           CONFIG_PACKAGE_kmod-sched-core=y
+          CONFIG_PACKAGE_kmod-sched=y
           CONFIG_PACKAGE_kmod-sched-cake=y
           CONFIG_PACKAGE_kmod-sched-fq-pie=y
-          CONFIG_PACKAGE_kmod-sched-htb=y
-          CONFIG_PACKAGE_kmod-sched-ingress=y
-          CONFIG_PACKAGE_kmod-sched-act-mirred=y
+          CONFIG_PACKAGE_kmod-sched-connmark=y
+          CONFIG_PACKAGE_kmod-sched-ctinfo=y
 
-          # 7. USB 外接存储、全文件系统与编码字符集
+          # 8. 内存压缩、加密、RAID、外接存储、全文件系统与中文编码
+          CONFIG_PACKAGE_kmod-zram=y
+          CONFIG_PACKAGE_kmod-loop=y
+          CONFIG_PACKAGE_kmod-dm=y
+          CONFIG_PACKAGE_kmod-md-mod=y
+          CONFIG_PACKAGE_kmod-md-raid1=y
+          CONFIG_PACKAGE_kmod-crypto-user=y
+          CONFIG_PACKAGE_kmod-crypto-xts=y
+          CONFIG_PACKAGE_kmod-scsi-generic=y
           CONFIG_PACKAGE_kmod-usb-storage=y
           CONFIG_PACKAGE_kmod-usb-storage-uas=y
           CONFIG_PACKAGE_kmod-usb-storage-extras=y
@@ -263,26 +294,35 @@ jobs:
           CONFIG_PACKAGE_kmod-fs-btrfs=y
           CONFIG_PACKAGE_kmod-fs-xfs=y
           CONFIG_PACKAGE_kmod-fs-f2fs=y
+          CONFIG_PACKAGE_kmod-fs-ksmbd=y
           CONFIG_PACKAGE_kmod-fs-cifs=y
           CONFIG_PACKAGE_kmod-fs-nfs=y
           CONFIG_PACKAGE_kmod-fs-nfs-v3=y
           CONFIG_PACKAGE_kmod-fs-nfs-v4=y
+          CONFIG_PACKAGE_kmod-fs-isofs=y
+          CONFIG_PACKAGE_kmod-fs-udf=y
           CONFIG_PACKAGE_kmod-fuse=y
           CONFIG_PACKAGE_kmod-nls-utf8=y
           CONFIG_PACKAGE_kmod-nls-cp437=y
           CONFIG_PACKAGE_kmod-nls-cp936=y
           CONFIG_PACKAGE_kmod-nls-iso8859-1=y
 
-          # 8. 主流免驱 USB 无线网卡与外设（HID）
+          # 9. 免驱 USB 无线网卡与扩展外设（HID / 打印机 / 摄像头 / 蓝牙 / 声卡）
           CONFIG_PACKAGE_kmod-mt76x2u=y
           CONFIG_PACKAGE_kmod-mt76x0u=y
+          CONFIG_PACKAGE_kmod-mt7601u=y
           CONFIG_PACKAGE_kmod-mt7921u=y
           CONFIG_PACKAGE_kmod-rt2800-usb=y
           CONFIG_PACKAGE_kmod-rtl8xxxu=y
+          CONFIG_PACKAGE_kmod-ath9k-htc=y
           CONFIG_PACKAGE_kmod-usb-hid=y
           CONFIG_PACKAGE_kmod-hid-generic=y
+          CONFIG_PACKAGE_kmod-usb-printer=y
+          CONFIG_PACKAGE_kmod-video-uvc=y
+          CONFIG_PACKAGE_kmod-bluetooth=y
+          CONFIG_PACKAGE_kmod-usb-audio=y
 
-          # 9. 随身 WiFi 断网自愈与多线备份
+          # 10. 随身 WiFi 断网自愈与多线备份
           CONFIG_PACKAGE_watchcat=y
           CONFIG_PACKAGE_luci-app-watchcat=y
           CONFIG_PACKAGE_mwan3=y
